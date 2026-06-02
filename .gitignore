@@ -2,7 +2,9 @@
 node_modules/
 
 # Skill install artifacts (npx skills add)
-.agents/
+# NOTE: chỉ ignore .agents/skills/ (artifact cài đặt), KHÔNG ignore cả .agents/
+# vì Babble Clouds track .agents/babbleclouds-agency.md, glossary.md, clients/_template/
+.agents/skills/
 .claude/
 skills-lock.json
 
@@ -28,3 +30,13 @@ skills-lock.json
 *~
 .idea/
 .vscode/
+
+# Babble Clouds: client context files chứa thông tin nhạy cảm
+.agents/clients/*
+!.agents/clients/_template/
+!.agents/clients/_template/**
+!.agents/clients/README.md
+!.agents/clients/.gitkeep
+
+# Active client state - mỗi máy team tự set, không commit
+.agents/active-client.txt

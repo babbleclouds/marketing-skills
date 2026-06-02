@@ -6,18 +6,57 @@ Guidelines for AI agents working in this repository.
 
 This repository contains **Agent Skills** for AI agents following the [Agent Skills specification](https://agentskills.io/specification.md). Skills install to `.agents/skills/` (the cross-agent standard). This repo also serves as a **Claude Code plugin marketplace** via `.claude-plugin/marketplace.json`.
 
-- **Name**: Marketing Skills
-- **GitHub**: [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills)
-- **Creator**: Corey Haines
-- **License**: MIT
+This is the **Babble Clouds** fork — a Vietnamese-market adaptation focused on clients in Pharma, Healthcare, Supplements/TPBS, and Baby Care. It uses a **multi-client, client-only context** model (see [Multi-client workflow](#multi-client-workflow)).
+
+- **Name**: Babble Clouds Marketing Skills
+- **Forked from**: [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) by Corey Haines
+- **Adaptation**: Babble Clouds (Vietnamese market)
+- **License**: MIT (foundation © 2025 Corey Haines; adaptation © 2026 Babble Clouds)
+
+## Multi-client workflow
+
+Babble Clouds serves multiple clients from one shared codebase. Skills are **shared**; only the product marketing **context** is client-specific.
+
+```
+.agents/
+├── active-client.txt                     # Single line: the active client name
+├── clients/
+│   ├── <client-a>/
+│   │   └── product-marketing.md          # Context for client A
+│   ├── <client-b>/
+│   │   └── product-marketing.md          # Context for client B
+│   └── <active-client>/
+│       └── product-marketing.md          # Skills read this first
+└── skills/                               # Shared across all clients
+```
+
+**How to switch the active client:** edit `.agents/active-client.txt` to contain the client's folder name (one line, no other content). Every skill then resolves the product context from `.agents/clients/<active-client>/product-marketing.md`.
+
+```bash
+# See active client
+cat .agents/active-client.txt
+
+# Switch active client
+echo "<client-name>" > .agents/active-client.txt
+```
+
+**Rules for agents:**
+
+- Always resolve the active client from `.agents/active-client.txt` before reading context.
+- Read `.agents/clients/<active-client>/product-marketing.md` first for every skill.
+- Never mix context between clients (e.g., do not apply a Pharma client's product details to a Baby Care client).
+- Do not duplicate skills per client — keep skills shared; only context is client-specific.
 
 ## Repository Structure
 
 ```
 marketingskills/
+├── .agents/
+│   ├── active-client.txt   # Active client name (one line)
+│   └── clients/            # Per-client product-marketing.md context
 ├── .claude-plugin/
 │   └── marketplace.json   # Claude Code plugin marketplace manifest
-├── skills/                # Agent Skills
+├── skills/                # Agent Skills (shared across clients)
 │   └── skill-name/
 │       └── SKILL.md       # Required skill file
 ├── tools/
@@ -230,10 +269,11 @@ Claude Code supports embedding shell commands in SKILL.md using `` !`command` ``
 
 **Most useful application: auto-inject the product marketing context file**
 
-Instead of every skill telling the agent "go check if `.agents/product-marketing.md` exists and read it," you can inject it automatically:
+Instead of every skill telling the agent "go check if `.agents/clients/<active-client>/product-marketing.md` exists and read it," you can inject it automatically. Resolve the active client from `.agents/active-client.txt` first:
 
 ```markdown
-Product context: !`cat .agents/product-marketing.md 2>/dev/null || echo "No product context file found — ask the user about their product before proceeding."`
+Active client: !`cat .agents/active-client.txt 2>/dev/null || echo "No active client set — create .agents/active-client.txt before proceeding."`
+Product context: !`cat .agents/clients/"$(cat .agents/active-client.txt 2>/dev/null)"/product-marketing.md 2>/dev/null || echo "No product context file found for the active client — ask the user about their product before proceeding."`
 ```
 
 Place this at the top of a skill's body (after frontmatter) to make context available immediately without any file-reading step.
